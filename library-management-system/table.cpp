@@ -29,11 +29,11 @@ public:
 	int bookCount() { return bookNum; }
 	//在桶中书籍链表查找书籍节点
 	bookNode* findBookNode(const string& isbn){
-		unsigned int hashNum=hashIsbn(isbn);
-		size_t index=hashNum%buckets.size();
+		unsigned int hashNum=hashIsbn(isbn);//计算哈希数 
+		size_t index=hashNum%buckets.size();//计算对应下标 
 		bool res=false;
 		bookNode *p=buckets[index];
-		while(p){
+		while(p){//在链表中查找 
 			if( p->book.isbn==isbn ){
 				res=true; break;
 			}
@@ -69,7 +69,7 @@ public:
 	}
 	//获取所有书籍信息 
 	TableStatus collectAllNodes(vector<bookInfo>& books){
-		for( bookNode* p:buckets ){
+		for( bookNode* p:buckets ){//遍历所有桶数组 
 			if( p==nullptr ) continue;
 			bookNode* i=p;
 			while(i!=nullptr){
@@ -81,11 +81,11 @@ public:
 	}
 	//获取某本书的借阅记录 
 	TableStatus collectRecNodes(const string& isbn,vector<recordInfo>& rec){
-		bookNode* p=findBookNode(isbn);
+		bookNode* p=findBookNode(isbn);//调用查找书籍节点函数 
 		if( p==nullptr )
-			return TableStatus::NOT_FOUND;
+			return TableStatus::NOT_FOUND;//未找到 
 		recordNode* rp=p->recordHead;
-		while(rp!=nullptr){
+		while(rp!=nullptr){//遍历借阅链表 
 			rec.push_back(rp->record);
 			rp=rp->next;
 		}
@@ -93,12 +93,12 @@ public:
 	}
 	//取走一本书 
 	TableStatus getOne(const string& isbn){
-		bookNode* p=findBookNode(isbn);
+		bookNode* p=findBookNode(isbn);//调用查找书籍节点函数 
 		if( p==nullptr )
 			return TableStatus::NOT_FOUND;
-		if( p->book.copyNum==0 )
+		if( p->book.copyNum==0 )//已无库存 
 			return TableStatus::NO_COPY;
-		p->book.copyNum--;
+		p->book.copyNum--;//书籍数量减一 
 		return TableStatus::OK;
 	}
 	//放回一本书 
@@ -106,9 +106,7 @@ public:
 		bookNode* p=findBookNode(isbn);
 		if( p==nullptr )
 			return TableStatus::NOT_FOUND;
-//		if( p->book.copyNum==p->book.totalNum )
-//			return TableStatus::OUT_OF_MEMORY;待修改状态码STOCK_FULL
-		p->book.copyNum++;
+		p->book.copyNum++;//书籍数量加一 
 		return TableStatus::OK; 
 	}
 	//将书的借阅记录状态改为已还 
@@ -117,8 +115,8 @@ public:
 		if( p==nullptr )
 			return TableStatus::NOT_FOUND;
 		recordNode* rp=p->recordHead;
-		while(rp!=nullptr){
-			if( rp->record.reader==info.reader && rp->record.isReturned==false ){
+		while(rp!=nullptr){//遍历借阅链表 
+			if( rp->record.reader==info.reader && rp->record.isReturned==false ){//要求借书人名字相同且未还书 
 				rp->record.isReturned=true;
 				return TableStatus::OK;
 			}
@@ -136,7 +134,7 @@ TableStatus insertBook(const bookInfo& b){
 	return g_table.insert(b);
 }
 
-//写入一条借阅记录,由文件层和业务层调用 *****************************
+//写入一条借阅记录,由文件层和业务层调用 
 TableStatus addRecord(const std::string& isbn,const recordInfo& r){
 	return g_table.insertRec(isbn,r);
 }
@@ -147,37 +145,37 @@ TableStatus getBookCount(int &num){
 	return TableStatus::OK;
 }
 
-//获取所有书籍的信息，会先清空传入的vector，由文件层调用 *************************
+//获取所有书籍的信息，会先清空传入的vector，由文件层调用 
 TableStatus collectAllBooks(std::vector<bookInfo>& books){
-	books.clear();
+	books.clear();//提前清空数组 
 	return g_table.collectAllNodes(books);
 }
 
-//获取某本书的所有借阅记录,由文件层和业务层调用 ***********************
+//获取某本书的所有借阅记录,由文件层和业务层调用 
 TableStatus collectRecord(const std::string& isbn,std::vector<recordInfo>& rec){
-	rec.clear();
+	rec.clear();//提前清空数组 
 	return g_table.collectRecNodes(isbn,rec);
 }
 
 //获取某本书的信息，由业务层调用 
 TableStatus findBook(const std::string& isbn,bookInfo& b){
 	bookNode* p=g_table.findBookNode(isbn);
-	if( p==nullptr ) return TableStatus::NOT_FOUND;
+	if( p==nullptr ) return TableStatus::NOT_FOUND;//未找到书 
 	b=p->book;
 	return TableStatus::OK;
 }
 
-//取出一本书，由业务层调用 ************************
+//取出一本书，由业务层调用 
 TableStatus takeOneCopy(const std::string& isbn){
 	return g_table.getOne(isbn);
 }
 
-//放回一本书，由业务层调用(依赖closeRecord先校验) **********************
+//放回一本书，由业务层调用(依赖closeRecord先校验) 
 TableStatus putBackOneCopy(const std::string& isbn){
 	return g_table.putBackOne(isbn);
 }
 
-//将借阅记录标为已还，由业务层调用 ********************
+//将借阅记录标为已还，由业务层调用 
 TableStatus closeRecord(const std::string& isbn,const takeInfo& info){
 	return g_table.turnReturnSign(isbn,info);
 }
