@@ -5,7 +5,6 @@ bool isbnCheck(const string &isbn){
 	if(isbn.length()!=13){
 		return false;
 	}
-	int i;
 	for(size_t i=0;i<isbn.length();i++){
 		if(isbn[i]<'0'||isbn[i]>'9'){
 			return false;
@@ -68,9 +67,20 @@ BusinessStatus getBookRecords(const string &isbn,vector<recordInfo>& records){
 	return BusinessStatus::OK;
 }
 BusinessStatus borrowBook(const string& isbn,const takeInfo& info){
-	if(!isbnCheck(isbn)||info.reader.empty()){
+	if(!isbnCheck(isbn)){
 		return BusinessStatus::ISBN_ERROR;
 	}
+	bool hasName = false;
+	for (char ch : info.reader) {
+    	if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') {
+        	hasName = true;
+        	break;
+    }
+}
+
+	if (!hasName) {
+    	return BusinessStatus::INVALID_INPUT;
+}
 	bookInfo book;
 	TableStatus status=findBook(isbn,book);
 	if(status==TableStatus::NOT_FOUND) {
@@ -115,10 +125,20 @@ BusinessStatus borrowBook(const string& isbn,const takeInfo& info){
 BusinessStatus returnBook(const string& isbn, const takeInfo& info)
 {
 // 1. 检查输入
-    if (!isbnCheck(isbn)|| info.reader.empty()) {
+    if (!isbnCheck(isbn)) {
         return BusinessStatus::ISBN_ERROR;
     }
+	bool hasName = false;
+	for (char ch : info.reader) {
+    	if (ch != ' ' && ch != '\t' && ch != '\r' && ch != '\n') {
+        	hasName = true;
+        	break;
+    }
+}
 
+	if (!hasName) {
+    	return BusinessStatus::INVALID_INPUT;
+}	
 // 2. 检查书籍是否存在
     bookInfo book;
     TableStatus status = findBook(isbn, book);
