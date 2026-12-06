@@ -14,9 +14,8 @@ bool showBookBaseInfo(const std::string &isbn){
 	switch (status) {
 	case BusinessStatus::OK:{
 		cout<<"书名："<<temp.book.title<<endl;
-		cout<<"作者："<<temp.book.author<<"	";
-		cout<<"ISBN："<<temp.book.isbn<<endl;
-		cout<<"总数："<<temp.book.totalNum;
+		cout<<"作者："<<temp.book.author<<endl;
+		cout<<"总数："<<temp.book.totalNum<<"		";
 		cout<<"当前库存数："<<temp.book.copyNum<<endl;
 		return true;
 	}
@@ -36,19 +35,25 @@ bool showBookBaseInfo(const std::string &isbn){
 }
 //获取某本书的借阅记录
 //调用BusinessStatus getBookRecords(const std::string &isbn,std::vector<recordInfo>& records,string &time);
-void getBookRecords(const std::string &isbn){
+void menugetBookRecords(const std::string &isbn){
 	vector<recordInfo> temp;
 	BusinessStatus status=getBookRecords(isbn,temp);
 	if(status==BusinessStatus::OK){
-		for(const auto& r: temp){
-			cout<<"借阅人："<<r.reader<<"，借阅时间："
-			<<formatTime(r.recordTime)<<"，已归还："<<r.isReturned<<endl;
+		if(temp.size()==0)
+			cout<<"无借阅记录"<<endl;
+		else{
+			for(const auto& r: temp){
+				cout<<"借阅人："<<r.reader<<"，借阅时间："
+				<<formatTime(r.recordTime);
+				if(r.isReturned==1)
+					cout<<"	已归还"<<endl;
+				else
+					cout<<"	未归还"<<endl;
+			}
 		}
 	}
 	else if(status==BusinessStatus::BOOK_NOT_FOUND)
 		cout<<"没有这本书"<<endl;
-	else if(status==BusinessStatus::ISBN_ERROR)
-		cout<<"ISBN格式错误"<<endl;
 	else
 		cout<<"系统错误"<<endl;
 }
@@ -56,7 +61,7 @@ void getBookRecords(const std::string &isbn){
 void showBookAllInfo(const std::string &isbn){
 	if(showBookBaseInfo(isbn)){
 		cout<<endl;
-		getBookRecords(isbn);
+		menugetBookRecords(isbn);
 	}
 }
 //列出所有书
@@ -64,14 +69,43 @@ void showBookAllInfo(const std::string &isbn){
 void showAllBooks(){
 	vector<bookInfo> allBooks;
 	listAllBooks(allBooks);
-	cout<<"共"<<allBooks.size()<<"本书"<<endl;
-	for(const auto& r: allBooks){
-		cout<<"书名：《"<<r.title<<"》"<<endl;
-		cout<<"作者"<<r.author<<"	库存数"<<r.copyNum<<endl;
+	size_t total=allBooks.size();//vector::size()返回size_t类型
+	if(total==0){
+		cout<<"无书籍"<<endl;
+		return;
 	}
-//	bool i;
-//	cout<<"请输入1或0。1：翻到下一页；0：退出显示书籍"<<endl;
-//	cin>>i;
+	size_t start=0;
+	size_t pageSize=20;
+	while(1){
+		size_t end=min(total, start+pageSize);
+		cout<<"\n----显示第"<<start+1<<"~"<<end
+			<<"条(共"<<total<<"条)----"<<endl;
+		for(size_t i=start; i<end; i++){
+			cout<<i+1<<'\t'<<"书名：《"<<allBooks[i].title<<"》"<<endl;
+			cout<<"作者： "<<allBooks[i].author<<"	库存数："<<allBooks[i].copyNum<<endl;
+			cout<<endl;
+		}
+		start=end;
+		if(start==total){
+			cout<<"已显示所有内容"<<endl;
+			break;
+		}
+		while(1){
+			cout<<"请选择翻页‘1’，或退出‘0’"<<endl;
+			string choice;
+			cin>>choice;
+			cin.ignore(numeric_limits<streamsize>::max(), '\n');//清除所有输入，防止回车污染后续操作
+			if(choice=="1"){
+				break;
+			}
+			else if(choice=="0"){
+				cout<<"已退出"<<endl;
+				return;
+			}
+			else
+				cout<<"输入无效，请重新输入"<<endl<<endl;
+		}
+	}
 }
 //借书
 //调用BusinessStatus borrowBook(const std::string& isbn,const takeInfo& info);
@@ -81,20 +115,11 @@ void menuBorrowBook(const std::string &isbn, const takeInfo& info){
 	case BusinessStatus::OK:
 		cout<<"借阅成功"<<endl;
 		break;
-	case BusinessStatus::BOOK_NOT_FOUND:
-		cout<<"未找到书籍"<<endl;
-		break;
-	case BusinessStatus::NO_AVAILABLE_COPY:
-		cout<<"该书暂时已全部借出"<<endl;
-		break;
 	case BusinessStatus::ALREADY_BORROWED_BY_USER:
 		cout<<"不能同时借阅两本相同书籍"<<endl;
 		break;
 	case BusinessStatus::INVALID_INPUT:
 		cout<<"借阅人不能为空"<<endl;
-		break;
-	case BusinessStatus::ISBN_ERROR:
-		cout<<"ISBN格式错误"<<endl;
 		break;
 	case BusinessStatus::INTERNAL_ERROR:
 		cout<<"系统错误"<<endl;
@@ -113,8 +138,8 @@ void menuReturnBook(const std::string &isbn, const takeInfo& info){
 	case BusinessStatus::NO_ACTIVE_RECORD:
 		cout<<"你未借阅该书"<<endl;
 		break;
-	case BusinessStatus::ISBN_ERROR:
-		cout<<"ISBN格式错误"<<endl;
+	case BusinessStatus::INVALID_INPUT:
+		cout<<"还书人不能为空"<<endl;
 		break;
 	case BusinessStatus::INTERNAL_ERROR:
 		cout<<"系统错误"<<endl;
@@ -137,18 +162,25 @@ void menu() {
 		cout << "0. 退出系统\n";
 		cout << "=============================================\n";
 		cout << "请输入选项 (0-6): ";
-		// 2. 接收输入（带一点健壮性处理）
+		// 2.偷看读取的字符，如果是'/t'或' '，则消耗；'/n'则刷新菜单
+		while(cin.peek()==' '||cin.peek()=='\t')
+			cin.get();
+		if(cin.peek()=='\n'){
+			cin.get();
+			continue;
+		}
+		// 3. 接收输入（带一点健壮性处理）
 		if (!(cin >> choice)) {
 			cout << "输入无效，请输入数字！\n";
 			cin.clear(); // 清除错误标志
-			//从缓冲区丢弃字符，直到'/'（包括）
+			//清空当前行的剩余字符，直到'/'（包括）
 			cin.ignore(numeric_limits<streamsize>::max(), '\n'); // 清空缓冲区
 			continue;
 		}
 		//从缓冲区丢弃字符，直到'/'（包括）
 		// 把输入选项后的回车符吃掉，防止影响后面的 getline
 		cin.ignore(numeric_limits<streamsize>::max(), '\n');
-		// 3. 核心逻辑
+		// 4. 核心逻辑
 		switch (choice) {
 		case 0:
 			if(saveData()==FileStatus::OK)
@@ -157,48 +189,91 @@ void menu() {
 			return; // 直接结束 menu 函数
 			case 1: {
 				string isbn;
-				cout << "请输入要查询的 ISBN号: ";
+				cout << "请输入要查询书籍的ISBN号: ";
 				getline(cin, isbn);
-				showBookBaseInfo(isbn);
+				if(isbnCheck(isbn))
+					showBookBaseInfo(isbn);
+				else
+					cout<<"ISBN格式错误"<<endl;
 				break;
 			}
 			case 2: {
 				string isbn;
-				cout << "请输入要查询记录的 ISBN: ";
+				cout << "请输入要查询记录书籍的 ISBN: ";
 				getline(cin, isbn);
-				getBookRecords(isbn);
+				if(isbnCheck(isbn))
+					menugetBookRecords(isbn);
+				else
+					cout<<"ISBN格式错误"<<endl;
 				break;
 			}
 			case 3: {
 				string isbn;
-				cout << "请输入要查询完整信息的 ISBN: ";
+				cout << "请输入要查询完整信息书籍的 ISBN: ";
 				getline(cin, isbn);
-				showBookAllInfo(isbn);
+				if(isbnCheck(isbn))
+					showBookAllInfo(isbn);
+				else
+					cout<<"ISBN格式错误"<<endl;
 				break;
 			}
 			case 4:
-			showAllBooks();
+				showAllBooks();
 			break;
 			case 5: {
 				string isbn, borrower;
-				cout << "请输入要借阅的 ISBN: ";
+				cout << "请输入要借阅书籍的ISBN: ";
 				getline(cin, isbn);
-				cout << "请输入借书人姓名: ";
-				getline(cin, borrower);
-				takeInfo temp;
-				temp.reader=borrower;
-				menuBorrowBook(isbn, temp);
+				if(isbnCheck(isbn)){
+					bookDetail p;
+					if(searchBook(isbn, p)==BusinessStatus::BOOK_NOT_FOUND){
+						cout<<"未找到该书籍"<<endl;
+						break;
+					}
+					else{
+						cout<<"书名：《"<<p.book.title<<"》"<<endl;
+						if(p.book.copyNum==0){
+							cout<<"该书已被借完"<<endl;
+						}
+						else{
+							cout << "请输入借书人姓名: ";
+							getline(cin, borrower);
+							takeInfo temp;
+							temp.reader=borrower;
+							menuBorrowBook(isbn, temp);
+						}
+					}
+				}
+				else
+					cout<<"ISBN格式错误"<<endl;
 				break;
 			}
 			case 6: {
 				string isbn, returner;
-				cout << "请输入要归还的 ISBN: ";
+				cout << "请输入要归还的书籍ISBN: ";
 				getline(cin, isbn);
-				cout << "请输入还书人姓名: ";
-				getline(cin, returner);
-				takeInfo temp;
-				temp.reader=returner;
-				menuReturnBook(isbn, temp);
+				if(isbnCheck(isbn)){
+					bookDetail p;
+					if(searchBook(isbn, p)==BusinessStatus::BOOK_NOT_FOUND){
+						cout<<"未找到该书籍"<<endl;
+						break;
+					}
+					else{
+						cout<<"书名：《"<<p.book.title<<"》"<<endl;
+						if(p.book.copyNum==p.book.totalNum){
+							cout<<"该书未被借阅"<<endl;
+						}
+						else{
+							cout << "请输入还书人姓名: ";
+							getline(cin, returner);
+							takeInfo temp;
+							temp.reader=returner;
+							menuReturnBook(isbn, temp);
+						}
+					}
+				}
+				else
+					cout<<"ISBN格式错误"<<endl;
 				break;
 			}
 		default:
