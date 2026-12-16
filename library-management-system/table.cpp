@@ -22,7 +22,7 @@ private:
 	int bookNum=0;//书籍总数 
 public:
 	//初始化分配空桶 
-	hashTable(int count=1009) { buckets.assign(count,nullptr); }
+	hashTable(int count=1000003) { buckets.assign(count,nullptr); }
 	//返回桶数 
 	int bucketSize() { return buckets.size(); }
 	//返回书籍数 
