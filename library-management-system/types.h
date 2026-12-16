@@ -7,6 +7,7 @@ struct bookInfo{
 	std::string isbn;
 	std::string title;
 	std::string author;
+	std::string publisher;//出版社 
 	int copyNum;//当前库存数 
 	int totalNum;//总数目 
 };
