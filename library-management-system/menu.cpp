@@ -34,8 +34,8 @@ bool showBookBaseInfo(const std::string &isbn) {
 	}
 }
 //获取某本书的借阅记录
-//调用BusinessStatus getBookRecords(const std::string &isbn,std::vector<recordInfo>& records,string &time);
-void menugetBookRecords(const std::string &isbn) {
+//调用BusinessStatus menuGetBookRecords(const std::string &isbn,std::vector<recordInfo>& records,string &time);
+void menuGetBookRecords(const std::string &isbn) {
 	vector<recordInfo> temp;
 	BusinessStatus status=getBookRecords(isbn,temp);
 	if(status==BusinessStatus::OK) {
@@ -61,7 +61,7 @@ void menugetBookRecords(const std::string &isbn) {
 void showBookAllInfo(const std::string &isbn) {
 	if(showBookBaseInfo(isbn)) {
 		cout<<endl;
-		menugetBookRecords(isbn);
+		menuGetBookRecords(isbn);
 	}
 }
 //列出所有书
@@ -211,7 +211,7 @@ void menu() {
 				cout << "请输入要查询记录书籍的 ISBN: ";
 				getline(cin, isbn);
 				if(isbnCheck(isbn))
-					menugetBookRecords(isbn);
+					menuGetBookRecords(isbn);
 				else
 					cout<<"ISBN格式错误"<<endl;
 				break;
