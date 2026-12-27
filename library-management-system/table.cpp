@@ -15,6 +15,24 @@ struct bookNode{
 	recordNode *recordHead=nullptr;//指向借阅记录链 
 };
 
+//将桶数扩容为接近两倍的质数 
+size_t nextSize(size_t oldsize){
+	size_t n=oldsize*2+1;
+	if( n<3 ) n=3;
+	while( 1 ){//判断质数 
+		bool isPrime=1; 
+		size_t i;
+		for( i=3 ; i<=n/i ; i+=2 ){
+			if( n%i==0 ){
+				isPrime=0;
+				break;
+			}
+		}
+		if( isPrime ) return n;
+		n+=2;
+	}
+}
+
 //哈希表的类定义 
 class hashTable{
 private:
@@ -22,11 +40,28 @@ private:
 	int bookNum=0;//书籍总数 
 public:
 	//初始化分配空桶 
-	hashTable(int count=1000003) { buckets.assign(count,nullptr); }
+	hashTable(size_t count=1009) { buckets.assign(count,nullptr); }
 	//返回桶数 
 	int bucketSize() { return buckets.size(); }
 	//返回书籍数 
 	int bookCount() { return bookNum; }
+	//桶数组扩容并重新散列
+	TableStatus rehash(){
+		size_t newsize=nextSize(buckets.size());
+		vector<bookNode*> newBuckets(newsize,nullptr);//新桶数 
+		for( bookNode* p:buckets ){//遍历原桶数组 
+			while(p){
+				bookNode* next=p->next;
+				unsigned int hashNum=hashIsbn(p->book.isbn);
+				size_t index=hashNum%newsize;
+				p->next=newBuckets[index];//头插法，无头结点 
+				newBuckets[index]=p;
+				p=next;
+			}
+		}
+		buckets.swap(newBuckets);//使用swap交换 
+		return TableStatus::OK;
+	} 
 	//在桶中书籍链表查找书籍节点
 	bookNode* findBookNode(const string& isbn){
 		unsigned int hashNum=hashIsbn(isbn);//计算哈希数 
@@ -47,6 +82,11 @@ public:
 		if( findBookNode(b.isbn)!=nullptr ){//检查是否已有此书 
 			return TableStatus::DUPLICATE;
 		} 
+		while( 1.0*(bookNum+1)/buckets.size()>0.75 ){//判断是否需要扩容，取0.75作为阈值 
+			TableStatus s=rehash();
+			if( s!=TableStatus::OK )
+				return s;
+		}
 		unsigned int hashNum=hashIsbn(b.isbn);
 		size_t index=hashNum%buckets.size();
 		bookNode* node=new bookNode;
