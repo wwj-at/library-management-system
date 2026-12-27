@@ -11,7 +11,7 @@ int main(){
 	else{
 		cout<<"已加载"<<test.loadedCount<<"本书"<<endl;
 		if(test.skippedLines>0){
-			cout<<"跳过"<<test.skippedLines<<"本书"<<endl;
+			cout<<"部分数据读取失败，共"<<test.skippedLines<<"行"<<endl;
 		}
 		clock_t c2=clock();
 		cout<<"时长："<<(double)(c2-c1)/CLOCKS_PER_SEC<<"秒"<<endl;
